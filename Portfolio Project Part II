@@ -1,0 +1,48 @@
+import java.util.concurrent.CountDownLatch;
+
+public class CounterConcurrency {
+    private static final int MAX = 20;
+
+    public static void main(String[] args) throws InterruptedException {
+        System.out.println("Starting two-thread counter demo (Java)...");
+
+        CountDownLatch latch = new CountDownLatch(1);
+
+        Thread upThread = new Thread(() -> {
+            try {
+                for (int i = 0; i <= MAX; i++) {
+                    System.out.println("Up:   " + i);
+                    try { Thread.sleep(60); } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                        return;
+                    }
+                }
+            } finally {
+                latch.countDown(); // signal that 'Up' finished
+            }
+        }, "UpThread");
+
+        Thread downThread = new Thread(() -> {
+            try {
+                latch.await(); // wait for upThread to finish
+                for (int i = MAX; i >= 0; i--) {
+                    System.out.println("Down: " + i);
+                    try { Thread.sleep(60); } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                        return;
+                    }
+                }
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }, "DownThread");
+
+        upThread.start();
+        downThread.start();
+
+        upThread.join();
+        downThread.join();
+
+        System.out.println("Both counters complete (Java).");
+    }
+}
